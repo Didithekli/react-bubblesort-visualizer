@@ -16,10 +16,21 @@ A dynamic and interactive web application built with React and Vite that visuali
   - Generate new random arrays on demand.
 - **Responsive & Modern UI**: Built with a sleek dark mode interface that adapts to different screen sizes.
 
+## Tech Stack & Versions
+
+| Package / Runtime | Version |
+| :--- | :--- |
+| React (`react`, `react-dom`) | `^19.3.1` |
+| Vite (`vite`) | `^8.4.6` |
+| Vite React Plugin (`@vitejs/plugin-react`) | `^6.4.0` |
+| TypeScript (`typescript`) | `^7.1.2` |
+| React Types (`@types/react`, `@types/react-dom`) | `^19.3.4` / `^19.3.0` |
+| Node.js | `^20.19.0` or `>=22.12.0` |
+
 ## Prerequisites
 
-- Ensure you have [Node.js](https://nodejs.org/) installed.
-- (Optional but Recommended) Use `nvm` (Node Version Manager) to manage your Node version. This project includes an `.nvmrc` file specifying the LTS version.
+- Ensure you have [Node.js](https://nodejs.org/) installed (`20.19+` or `22.12+` required by Vite 8).
+- (Optional but Recommended) Use `nvm` (Node Version Manager) to manage your Node version. This project includes an `.nvmrc` file specifying the Node version.
 
 ## How to Run Locally
 
