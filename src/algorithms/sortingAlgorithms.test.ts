@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   ALGORITHM_NAMES,
+  INITIAL_METRICS,
   SORTING_ALGORITHMS,
+  formatElapsedTime,
   generateBubbleSortSteps,
   generateInsertionSortSteps,
   generateSelectionSortSteps,
@@ -130,5 +132,26 @@ describe('isArraySorted', () => {
     expect(isArraySorted([2, 1])).toBe(false);
     expect(isArraySorted([1, 3, 2, 4])).toBe(false);
     expect(isArraySorted([5, 4, 3, 2, 1])).toBe(false);
+  });
+});
+
+describe('sorting metrics helpers', () => {
+  it('starts with zeroed INITIAL_METRICS', () => {
+    expect(INITIAL_METRICS).toEqual({
+      comparisons: 0,
+      swaps: 0,
+      currentStep: 0,
+      totalSteps: 0,
+      elapsedMs: 0,
+    });
+  });
+
+  it('formats elapsed times in ms under 1 second and seconds at or above 1 second', () => {
+    expect(formatElapsedTime(-10)).toBe('0 ms');
+    expect(formatElapsedTime(0)).toBe('0 ms');
+    expect(formatElapsedTime(42.6)).toBe('43 ms');
+    expect(formatElapsedTime(999)).toBe('999 ms');
+    expect(formatElapsedTime(1000)).toBe('1.00 s');
+    expect(formatElapsedTime(2456)).toBe('2.46 s');
   });
 });
