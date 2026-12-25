@@ -1,20 +1,23 @@
 # React Sorting Algorithm Visualizer
 
-A dynamic and interactive web application built with React and Vite that visualizes various sorting algorithms including **Bubble Sort, Selection Sort, Insertion Sort, Merge Sort, and Quick Sort**. Watch as columns representing numbers swap places in real-time until the array is fully sorted.
+A dynamic and interactive web application built with React, TypeScript, and Vite that visualizes sorting algorithms including **Bubble Sort, Selection Sort, Insertion Sort, Merge Sort, and Quick Sort**. Watch columns representing numbers compare and swap places in real-time alongside live performance metrics.
 
 ## Features
 
-- **Dynamic Visualization**: See the numbers represented as varying heights of columns.
+- **Dynamic Visualization**: Represents numbers as proportional bars with numeric labels (displayed up to 25 bars to avoid overlap).
 - **Color-Coded States**:
-  - Standard elements are blue.
-  - Elements currently being compared are highlighted in **yellow**.
+  - Default elements are **blue**.
+  - Elements currently being compared, swapped, or written are highlighted in **yellow**.
   - Elements that have reached their final sorted position are highlighted in **green**.
 - **Interactive Controls**:
   - Dropdown to select the **Algorithm** (Bubble, Selection, Insertion, Merge, Quick).
-  - Sliders to adjust the **Array Size** (5 to 50 bars).
-  - Sliders to adjust the **Sorting Speed / Delay** (10ms to 500ms).
-  - Generate new random arrays on demand.
-- **Responsive & Modern UI**: Built with a sleek dark mode interface that adapts to different screen sizes.
+  - Sliders to adjust **Array Size** (`5` to `50` bars) and **Delay** (`10 ms` to `500 ms`).
+  - **Generate New Array**, **Sort!**, and **Stop Sorting** buttons (immediately halts an active sort, clears highlights, and re-enables controls).
+- **Already-Sorted Array Handling**:
+  - Displays a status banner with an inline **Shuffle Array** button when the array is already sorted.
+  - Updates the notice when switching algorithms after a sort completes, and displays an active banner if you choose to visualize running a sort on an already-sorted array.
+- **Live Sorting Metrics**: Tracks **Status** (`Ready`, `Sorting...`, `Stopped`, `Sorted`), **Comparisons**, **Swaps / Writes**, **Steps** (`current / total`), and **Elapsed Time** in real time.
+- **Responsive UI**: Adapts across screen sizes and supports both dark and light color schemes.
 
 ## Tech Stack & Versions
 
@@ -24,6 +27,7 @@ A dynamic and interactive web application built with React and Vite that visuali
 | Vite (`vite`) | `^8.4.6` |
 | Vite React Plugin (`@vitejs/plugin-react`) | `^6.4.0` |
 | TypeScript (`typescript`) | `^7.1.2` |
+| Vitest (`vitest`) | `^4.1.12` |
 | React Types (`@types/react`, `@types/react-dom`) | `^19.3.4` / `^19.3.0` |
 | Node.js | `^20.19.0` or `>=22.12.0` |
 
@@ -59,87 +63,120 @@ A dynamic and interactive web application built with React and Vite that visuali
    ```bash
    npm run dev
    ```
-   
+
 5. **Open in Browser**:
    Navigate to the local URL provided in your terminal (usually `http://localhost:5173/`).
 
+## Running Tests
+
+Unit tests are written with **Vitest** in `src/algorithms/sortingAlgorithms.test.ts` and cover all 5 sorting algorithms, edge cases, step invariants, `isArraySorted`, and metrics formatting.
+
+```bash
+# Run the test suite once
+npm test
+
+# Run tests in watch mode
+npm run test:watch
+```
+
 ## How It Works
 
-The core of the application lives in `src/components/SortingVisualizer.tsx`. It maintains state utilizing React hooks (`useState`, `useEffect`).
+Sorting logic is decoupled from the UI under `src/algorithms/`:
 
-When you select an algorithm and click "Sort!", the respective sorting function (`bubbleSort`, `selectionSort`, etc.) is triggered. These functions are `async` adaptations of the classic algorithms. They use `Promise` combined with `setTimeout` to pause the execution thread inside the loops. During these pauses, they update the component's state (swapping arrays, tracking active indices), triggering a re-render of the DOM so you visually see the bars swap places and change colors before the next iteration begins.
+- **Pure Step Generators** (`bubbleSort.ts`, `selectionSort.ts`, `insertionSort.ts`, `mergeSort.ts`, `quickSort.ts`): Each algorithm takes a `readonly number[]` without mutating it and produces an ordered `SortStep[]` trace containing array snapshots, `activeIndices`, `sortedIndices`, step `kind`, and cumulative `comparisons` and `swaps`.
+- **Registry & Helpers** (`src/algorithms/index.ts`, `types.ts`, `metrics.ts`): Exposes `ALGORITHM_NAMES`, `generateSortSteps()`, `isArraySorted()`, and `formatElapsedTime()`.
+- **Playback Controller** (`src/components/SortingVisualizer.tsx`): When you click **Sort!**, the component generates the `SortStep[]` trace and plays it back with a cancellable `setTimeout` loop plus a live elapsed-time ticker. Because all 5 algorithms share the same step player, **Stop Sorting**, live metrics, and already-sorted detection work uniformly across every algorithm.
 
 ## Build for Production
 
-To create an optimized production build, run:
+To type-check and create an optimized production build, run:
 
 ```bash
 npm run build
 ```
-The output will be located in the `dist/` directory, ready to be deployed to any static hosting service.
+
+The output will be located in the `dist/` directory, ready to be deployed to any static hosting service. You can preview the production build locally with `npm run preview`.
 
 ## Architecture
 
-This diagram outlines the component structure and data flow of the application.
+This diagram outlines the module structure, state, and data flow of the application.
 
 ```mermaid
 graph TD
     %% Main Application Flow
     HTML["index.html"] --> Main["src/main.tsx"]
     Main --> App["src/App.tsx"]
-    
-    %% Styles
     CSS["src/index.css"] --> Main
-    
-    %% Components
     App --> Visualizer["src/components/SortingVisualizer.tsx"]
-    
-    %% State Management inside Visualizer
-    subgraph "SortingVisualizer State"
-        State1[("array")]
-        State2[("isSorting")]
-        State3[("algorithm")]
+
+    %% Pure Algorithm Engine
+    subgraph "Sorting Engine (src/algorithms/)"
+        AlgIdx["index.ts (registry, generateSortSteps, isArraySorted)"]
+        AlgTypes["types.ts (SortStep, AlgorithmName)"]
+        AlgMetrics["metrics.ts (SortMetrics, formatElapsedTime)"]
+        AlgImpl["bubbleSort / selectionSort / insertionSort / mergeSort / quickSort"]
+        AlgTests["sortingAlgorithms.test.ts (Vitest)"]
     end
+
+    Visualizer --> AlgIdx
+    AlgIdx --> AlgImpl
+    AlgIdx --> AlgTypes
+    AlgIdx --> AlgMetrics
+    AlgTests -. "Verifies" .-> AlgIdx
+
+    %% Visualizer State
+    subgraph "SortingVisualizer State"
+        State1[("array / activeIndices / sortedIndices")]
+        State2[("isSorting / runStatus")]
+        State3[("algorithm / arraySize / sortingSpeed")]
+        State4[("metrics / isSortingAlreadySorted")]
+    end
+
     Visualizer -. "Reads & Updates" .-> State1
     Visualizer -. "Reads & Updates" .-> State2
     Visualizer -. "Reads & Updates" .-> State3
-    
+    Visualizer -. "Reads & Updates" .-> State4
+
     %% Actions
-    subgraph "Actions"
+    subgraph "Playback Actions"
         Act1["resetArray()"]
-        Act2["handleSort() async routing"]
-        Act3["bubbleSort, mergeSort, etc."]
+        Act2["handleSort() step playback"]
+        Act3["handleStop() cancel timers"]
     end
-    
+
     Visualizer --> Act1
     Visualizer --> Act2
-    Act2 --> Act3
-    
+    Visualizer --> Act3
+    Act2 --> AlgIdx
+
     %% Effects
-    Act1 -. "Generates new random values" .-> State1
-    Act3 -. "Swaps array elements iteratively" .-> State1
-    Act3 -. "Sets true during, false after" .-> State2
-    
+    Act1 -. "Generates new array & resets state" .-> State1
+    Act2 -. "Applies SortStep snapshots" .-> State1
+    Act2 -. "Updates live metrics & status" .-> State4
+    Act3 -. "Halts playback & clears highlights" .-> State2
+
     %% UI Elements
     subgraph "UI Rendered"
-        UI1["Array Bars / Heights"]
-        UI2["Generate Array Button"]
-        UI3["Sort Button"]
-        UI4["Algorithm Dropdown"]
+        UI1["Controls Panel (Algorithm, Size, Delay)"]
+        UI2["Metrics Panel (Status, Comparisons, Swaps, Steps, Time)"]
+        UI3["Already-Sorted Banner & Shuffle Action"]
+        UI4["Array Bars & Value Labels"]
+        UI5["Action Buttons (Generate, Sort!, Stop Sorting)"]
     end
-    
-    State1 -. "Determines heights & labels" .-> UI1
-    State2 -. "Disables buttons & inputs" .-> UI2
-    State2 -. "Disables buttons & inputs" .-> UI3
-    State3 -. "Current selection" .-> UI4
-    
+
+    State3 -. "Drives" .-> UI1
+    State4 -. "Drives" .-> UI2
+    State4 -. "Controls visibility" .-> UI3
+    State1 -. "Determines heights & colors" .-> UI4
+    State2 -. "Toggles button disabled states" .-> UI5
+
     classDef file fill:#f9f,stroke:#333,stroke-width:2px;
     classDef state fill:#bbf,stroke:#333,stroke-width:2px;
     classDef action fill:#dfd,stroke:#333,stroke-width:1px;
     classDef ui fill:#ffd,stroke:#333,stroke-width:1px;
 
-    class HTML,Main,App,Visualizer,CSS file;
-    class State1,State2 state;
-    class Act1,Act2 action;
-    class UI1,UI2,UI3 ui;
+    class HTML,Main,App,Visualizer,CSS,AlgIdx,AlgTypes,AlgMetrics,AlgImpl,AlgTests file;
+    class State1,State2,State3,State4 state;
+    class Act1,Act2,Act3 action;
+    class UI1,UI2,UI3,UI4,UI5 ui;
 ```
