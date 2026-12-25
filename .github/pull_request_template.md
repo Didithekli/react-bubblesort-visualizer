@@ -5,6 +5,8 @@ Briefly describe what changed and why.
 <!-- Example: Resolves #4 -->
 Resolves #
 
+- [ ] Linked to a GitHub issue tracked in Project #3 (`Resolves #<number>`)
+
 ### Verification
 - [ ] `npm test` passes
 - [ ] `npm run build` passes
