@@ -12,6 +12,8 @@ export {
   generateQuickSortSteps,
   generateSelectionSortSteps,
 };
+export { formatElapsedTime, INITIAL_METRICS } from './metrics';
+export type { SortMetrics, SortRunStatus } from './metrics';
 export type { AlgorithmName, SortStep, SortStepGenerator, SortStepKind } from './types';
 
 export const SORTING_ALGORITHMS: Record<AlgorithmName, SortStepGenerator> = {
